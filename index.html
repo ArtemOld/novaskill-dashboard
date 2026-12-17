@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0D0E12">
+  <title>NovaSkill | Расчёт перехода на свой отдел продаж</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script async src="https://cdn.tailwindcss.com"></script>
+  <script async id="chart-source" src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --body: #0D0E12;
+      --surface: #16181F;
+      --border: #262934;
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --blue: #2E6BFF;
+      --orange: #FF4F17;
+      --green: #10B981;
+      --blue-soft: rgba(46, 107, 255, .14);
+      --orange-soft: rgba(255, 79, 23, .14);
+      --green-soft: rgba(16, 185, 129, .14);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--body); color: var(--text); font: 400 1rem/1.5 Inter, system-ui, sans-serif; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid #b1c7ff; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .shell { max-width: 72rem; margin-inline: auto; padding-inline: 1rem; }
+    .header { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--border); background: rgba(13, 14, 18, .85); backdrop-filter: blur(12px); }
+    .header-inner { height: 4rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+    .brand { display: flex; gap: .5rem; align-items: center; font-weight: 800; white-space: nowrap; }
+    .brand-mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .75rem; background: var(--blue); color: #fff; }
+    .period { display: none !important; }
+    .cta { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; padding: .625rem 1rem; border: 0; border-radius: 999px; background: var(--blue); color: #fff; font-size: .75rem; line-height: 1.25rem; font-weight: 600; }
+    .cta:hover { background: #1E58E6; }
+    .hero-cta { min-height: 3rem; }
+    main { padding-block: 2rem; }
+    main > section + section { margin-top: 2rem; }
+    .hero-intro { display: flex; align-items: flex-start; flex-direction: column; justify-content: space-between; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .hero-intro h1 { margin-block: .9rem .75rem; color: #fff; font-size: 1.875rem; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; }
+    .hero-intro p { max-width: 76ch; }
+    .hero-intro .cta { flex: none; }
+    .eyebrow { color: var(--muted); font-size: .75rem; line-height: 1rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+    .section-title { margin-top: .375rem; color: #fff; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+    .kpi-value { display: inline-block; font-size: 1.875rem; line-height: 1; font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+    .compact-value { display: block; font-size: 1.375rem; line-height: 1.2; font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .blue { color: var(--blue); }
+    .orange { color: var(--orange); }
+    .muted { color: var(--muted); }
+    .small { font-size: .875rem; line-height: 1.45; }
+    .card-surface, .widget { min-width: 0; border: 1px solid var(--border); }
+    .card-surface { border-radius: 1.5rem; background: var(--surface); transition: border-color .2s ease; }
+    .card-surface:hover { border-color: #363B4B; }
+    .widget { border-radius: 1rem; background: var(--body); padding: 1rem; }
+    .section-card { padding: 1.5rem; }
+    .stack > * + * { margin-top: 1.5rem; }
+    .grid-three, .grid-two, .demand-grid, .reaction-grid, .operation-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .demand-grid { gap: 1.5rem; }
+    .hero-card { padding: 1.25rem; }
+    .card-top, .controls, .slider-top { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+    .hero-card .kpi-value { margin-top: .9rem; }
+    .hero-card > p { margin-top: .6rem; }
+    .pill { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .6rem; border-radius: 999px; background: var(--blue-soft); color: #b7caff; font-size: .75rem; line-height: 1.25; font-weight: 600; }
+    .pill.orange-pill { background: var(--orange-soft); color: #ff9a79; }
+    .pulse { flex: none; width: .45rem; height: .45rem; border-radius: 50%; background: var(--orange); animation: pulse 2s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--orange-soft); } }
+    .detail-button { background: transparent; padding: .4rem 0; margin-top: .5rem; border: 0; color: var(--text); font-size: .875rem; font-weight: 600; text-align: left; }
+    .detail-button:hover { color: #b7caff; }
+    .disclosure { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s ease-out, opacity .25s ease-out; }
+    .disclosure.open { grid-template-rows: 1fr; opacity: 1; }
+    .disclosure > div { min-height: 0; overflow: hidden; }
+    .disclosure-copy { border-top: 1px solid var(--border); padding-top: .75rem; margin-top: .5rem; }
+    .segment { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; max-width: 100%; border: 1px solid var(--border); border-radius: 1rem; background: var(--body); }
+    .segment button { min-height: 2.25rem; padding: .375rem .625rem; background: transparent; border: 1px solid transparent; border-radius: .65rem; color: var(--muted); font-size: .8125rem; text-align: left; font-weight: 600; line-height: 1.25; }
+    .segment button:hover { color: var(--text); }
+    .segment button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); color: #fff; }
+    .segment button[data-kind="hot"][aria-pressed="true"] { border-color: var(--orange); background: var(--orange-soft); }
+    .chart-frame, .chart-fallback { height: 240px; position: relative; }
+    .chart-fallback { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding-top: .75rem; }
+    .fallback-col { height: 100%; display: grid; grid-template-rows: 1fr auto; text-align: center; font-size: .75rem; color: var(--muted); }
+    .fallback-track { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); }
+    .fallback-bar { display: grid; place-items: center; width: min(78%, 3.5rem); height: var(--bar-height); background: var(--bar-color); border-radius: .375rem .375rem 0 0; transition: height .25s ease-out, background .25s ease-out; }
+    .fallback-bar span { color: var(--bar-text); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .fallback-col:last-child .fallback-bar { outline: 1px solid var(--peak-outline); outline-offset: -1px; }
+    .demand-kpis { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .demand-kpis .widget { padding: .75rem; }
+    .demand-kpis .compact-value, .reaction-grid .compact-value { margin-block: .25rem; }
+    .timeline { --peak-start: 63.3333%; --peak-length: 26.6667%; }
+    .track { height: .875rem; border-radius: .375rem; background: #363B4B; position: relative; }
+    .track-fill { height: 100%; position: absolute; border-radius: inherit; }
+    .peak-fill { left: var(--peak-start); width: var(--peak-length); background: var(--orange); }
+    .shift-fill { left: 0; width: 60%; background: #657393; transition: all .35s ease; }
+    .timeline[data-mode="inhouse"] .shift-fill { left: 33.3333%; background: var(--blue); }
+    .timeline h3 { font-weight: 700; font-size: .875rem; margin-bottom: .4rem; }
+    .timeline-row + .timeline-row { margin-top: 1rem; }
+    .timeline-axis { position: relative; height: 1.25rem; margin-block: .35rem; color: var(--muted); font-size: .6875rem; font-variant-numeric: tabular-nums; }
+    .timeline-axis span { position: absolute; left: var(--tick); transform: translateX(-50%); white-space: nowrap; }
+    .timeline-axis span:first-child { transform: none; }
+    .timeline-axis span:last-child { transform: translateX(-100%); }
+    .branch { --branch: var(--blue); }
+    .branch[data-kind="hot"] { --branch: var(--orange); }
+    .branch h3 { color: var(--branch); font-size: 1.125rem; font-weight: 700; margin-bottom: .75rem; }
+    .funnel-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.25rem, 2vw, 1rem); padding: 0; margin: 0; list-style: none; }
+    .funnel-stage { min-width: 0; text-align: center; }
+    .funnel-label { display: block; padding-top: .5rem; color: var(--muted); font-size: clamp(.6875rem, 1.5vw, .875rem); line-height: 1.25; overflow-wrap: anywhere; }
+    .funnel-track { display: flex; justify-content: center; align-items: flex-end; height: clamp(7rem, 21vw, 12rem); padding-top: 1.5rem; border-bottom: 1px solid var(--border); }
+    .funnel-fill { position: relative; width: min(74%, 8rem); height: var(--stage); border-radius: .5rem .5rem 0 0; background: var(--branch); transition: height .25s ease-out, background .25s ease-out; }
+    .funnel-fill strong { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); color: var(--text); font-size: .875rem; font-variant-numeric: tabular-nums; }
+    .potential { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+    .potential strong { color: var(--branch); }
+    .summary, .conclusion { border-left: 3px solid var(--blue); background: var(--blue-soft); padding: .875rem 1rem; border-radius: .75rem; }
+    .conclusion { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+    .staff-base .kpi-value { margin-block: .65rem; }
+    .staff-base h3, .model h3 { font-weight: 700; }
+    .slider-top output { font-weight: 800; font-size: 1.875rem; color: var(--blue); }
+    .slider-block input { display: block; width: 100%; height: 1.75rem; margin: .4rem 0; accent-color: var(--blue); cursor: pointer; }
+    .range-labels { display: flex; justify-content: space-between; }
+    .model dl { margin-top: .75rem; }
+    .model dl > div + div { margin-top: .55rem; }
+    .model dd { font-weight: 600; }
+    .status { margin-top: .7rem; }
+    .status[data-status="deficit"] { background: var(--orange-soft); color: var(--orange); }
+    .status[data-status="balance"] { background: var(--blue-soft); color: var(--blue); }
+    .status[data-status="reserve"] { background: var(--green-soft); color: var(--green); }
+    .status-note { margin-top: .4rem; }
+    dialog.card-surface { position: fixed; inset: 0; margin: auto; width: min(41rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto; padding: clamp(1.25rem, 4vw, 2rem); color: var(--text); }
+    dialog::backdrop { background: rgba(13, 14, 18, .85); }
+    body:has(dialog[open]) { overflow: hidden; }
+    .dialog-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+    .close-icon { flex: none; width: 2.25rem; height: 2.25rem; border-radius: .65rem; border: 1px solid var(--border); background: var(--body); color: var(--text); }
+    .dialog-copy > * + * { margin-top: .75rem; }
+    .dialog-copy h3 { font-weight: 700; }
+    .dialog-copy ol { list-style: decimal; padding-left: 1.25rem; margin: .375rem 0 0; }
+    .dialog-copy li + li { margin-top: .375rem; }
+    @media (max-width: 359px) { .header .cta { padding-inline: .5rem; } }
+    @media (min-width: 640px) {
+      .shell { padding-inline: 1.5rem; }
+      .period { display: inline-flex !important; margin-left: .5rem; }
+      .cta { font-size: .875rem; }
+      main { padding-block: 3rem; }
+      main > section + section { margin-top: 3rem; }
+      .hero-intro h1 { font-size: 3rem; }
+      .section-title { font-size: 1.5rem; line-height: 2rem; }
+      .section-card { padding: 2rem; }
+      .kpi-value { font-size: 3rem; }
+      .reaction-grid, .operation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .grid-three, .operation-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .hero-intro { flex-direction: row; align-items: flex-end; }
+      .demand-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .chart-widget { grid-column: span 7; }
+      .demand-kpis { grid-column: span 5; }
+      .reaction-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header sticky top-0 z-30 backdrop-blur-md bg-[#0D0E12]/85 border-b border-[#262934]">
+    <div class="shell max-w-6xl mx-auto px-4 sm:px-6 header-inner h-16">
+      <div class="brand">
+        <span class="brand-mark w-8 h-8 rounded-xl bg-[#2E6BFF]" aria-hidden="true">N</span>
+        <span>NovaSkill</span>
+        <span class="pill period">Июнь – Август 2026</span>
+      </div>
+      <button class="cta" type="button" data-recommend>Показать рекомендацию <span aria-hidden="true">→</span></button>
+    </div>
+  </header>
+
+  <main class="shell max-w-6xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-12">
+    <section aria-labelledby="hero-title">
+      <div class="hero-intro">
+        <div>
+          <span class="pill orange-pill"><span class="pulse" aria-hidden="true"></span>Управленческий отчёт для коммерческого директора</span>
+          <h1 id="hero-title" class="text-3xl sm:text-5xl font-extrabold text-white leading-[1.12]">Свой отдел продаж вместо аутсорса: <span class="blue">расчёт перехода</span></h1>
+          <p class="muted">Поток обращений вырос на <strong>91%</strong> за лето, но <strong>64%</strong> вебинарных лидов приходят вечером, когда аутсорс отвечает через <strong>8 ч 40 мин</strong>. <strong>Вывод:</strong> переходить на свой штат поэтапно. Нанять <strong>8–10 менеджеров</strong> со сдвигом смен на вечер под горячие заявки и оставить подрядчика буфером на пики запусков.</p>
+        </div>
+        <button class="cta hero-cta" type="button" data-recommend>Показать рекомендацию <span aria-hidden="true">→</span></button>
+      </div>
+
+      <div class="grid-three grid-cols-1 md:grid-cols-3 gap-4">
+        <article class="card-surface rounded-3xl hero-card">
+          <div class="card-top"><h2 class="eyebrow">Рост потока за лето</h2><span class="pill">+91%</span></div>
+          <span class="kpi-value text-3xl sm:text-5xl font-extrabold tracking-tight blue">176</span> <span class="small muted">лидов/день</span>
+          <p class="small muted">В августе против 92 в июне. В пик запуска — до 690/день.</p>
+          <button class="detail-button" type="button" aria-expanded="false" aria-controls="hero-growth">Детали ▾</button>
+          <div class="disclosure" id="hero-growth" aria-hidden="true"><div><p class="disclosure-copy small muted">Июнь: 92 тёплых / 9 горячих. Июль: 127 / 14. Август: 176 / 18 (1 горячая на 9,8 тёплых).</p></div></div>
+        </article>
+        <article class="card-surface rounded-3xl hero-card">
+          <div class="card-top"><h2 class="eyebrow">Провал SLA аутсорса</h2><span class="pill orange-pill">Риск потерь</span></div>
+          <span class="kpi-value text-3xl sm:text-5xl font-extrabold tracking-tight orange">8 ч 40 м</span>
+          <p class="small muted">Медиана первого ответа. Лишь 6% получают ответ за 15 мин.</p>
+          <button class="detail-button" type="button" aria-expanded="false" aria-controls="hero-sla">Детали ▾</button>
+          <div class="disclosure" id="hero-sla" aria-hidden="true"><div><p class="disclosure-copy small muted">64% лидов приходят с 18:30 до 22:30. За 3 рабочих часа ответ получают 34%. На 65% сообщений сначала отвечает только бот.</p></div></div>
+        </article>
+        <article class="card-surface rounded-3xl hero-card">
+          <div class="card-top"><h2 class="eyebrow">Целевой штат (6/1)</h2><span class="pill">Оптимально</span></div>
+          <span class="kpi-value text-3xl sm:text-5xl font-extrabold tracking-tight blue">8–10</span> <span class="small muted">человек</span>
+          <p class="small muted">7 менеджеров в смену вместо 9,2 у подрядчика — без потери фокуса.</p>
+          <button class="detail-button" type="button" aria-expanded="false" aria-controls="hero-staff">Детали ▾</button>
+          <div class="disclosure" id="hero-staff" aria-hidden="true"><div><p class="disclosure-copy small muted">48 ч ÷ 7 ч ≈ 6,86 → 7 чел. в смену. График 6/1: 8 чел. база / 10 чел. с резервом. График 5/2: 10 чел. база / 12 чел. с резервом.</p></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card-surface rounded-3xl p-6 sm:p-8 section-card stack" aria-labelledby="demand-title">
+      <div>
+        <p class="eyebrow">01 / Динамика спроса</p>
+        <h2 class="section-title text-xl sm:text-2xl font-bold text-white" id="demand-title">Рост обращений и пики живых запусков</h2>
+      </div>
+      <div class="controls">
+        <div class="segment" role="group" aria-label="Тип потока на графике">
+          <button type="button" data-series="warm" aria-pressed="true">Тёплые контакты</button>
+          <button type="button" data-series="hot" data-kind="hot" aria-pressed="false">Горячие заявки</button>
+        </div>
+      </div>
+      <div class="demand-grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="widget rounded-2xl chart-widget lg:col-span-7">
+          <p class="small muted" id="chart-label">Тёплые контакты / день</p>
+          <div class="chart-frame" id="chart-frame" hidden>
+            <canvas id="demand-chart" role="img"></canvas>
+          </div>
+          <div class="chart-fallback" id="chart-fallback" role="img">
+            <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Июнь</span></div>
+            <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Июль</span></div>
+            <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Август</span></div>
+            <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Пик запуска</span></div>
+          </div>
+        </div>
+        <div class="demand-kpis grid-cols-1 gap-3 lg:col-span-5" aria-live="polite">
+          <article class="widget rounded-2xl">
+            <h3 class="small muted" id="demand-metric">Тёплых контактов в день в августе</h3>
+            <span class="compact-value blue" id="demand-value">176</span>
+            <p class="small muted" id="demand-growth">+91% к июню</p>
+          </article>
+          <article class="widget rounded-2xl">
+            <h3 class="small muted">Пик живого запуска</h3>
+            <p class="small muted" id="demand-peak-note">690 — максимум по всем контактам за день запуска. Отдельного пика по тёплым контактам в исходных данных нет.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="card-surface rounded-3xl p-6 sm:p-8 section-card stack" aria-labelledby="timeline-title">
+      <div>
+        <p class="eyebrow">02 / Временной разрыв (Timeline суток)</p>
+        <h2 class="section-title text-xl sm:text-2xl font-bold text-white" id="timeline-title">Почему вечерний трафик остывает до утра</h2>
+      </div>
+      <div class="segment" role="group" aria-label="Режим смен">
+        <button type="button" data-shift="outsourced" aria-pressed="true">Режим 1: Аутсорс (дневной график)</button>
+        <button type="button" data-shift="inhouse" aria-pressed="false">Режим 2: Свой отдел (вечерний сдвиг)</button>
+      </div>
+      <div class="widget rounded-2xl timeline" id="timeline" data-mode="outsourced" role="group" aria-label="Шкалы потока и смены с 09:00 до 24:00">
+        <div class="timeline-row">
+          <h3>Поток клиентов</h3>
+          <div class="track" aria-hidden="true"><span class="track-fill peak-fill"></span></div>
+          <div class="timeline-axis" aria-hidden="true">
+            <span style="--tick:0%">09:00</span><span style="--tick:20%">12:00</span><span style="--tick:40%">15:00</span>
+            <span style="--tick:60%">18:00</span><span style="--tick:80%">21:00</span><span style="--tick:100%">24:00</span>
+          </div>
+          <p class="small"><strong class="orange">64% всех лидов (после вебинаров)</strong> с 18:30 до 22:30 <span class="muted">· 36% в остальное время суток</span></p>
+        </div>
+        <div class="timeline-row">
+          <h3>График работы команды</h3>
+          <div class="track" aria-hidden="true"><span class="track-fill shift-fill"></span></div>
+          <div class="timeline-axis" aria-hidden="true">
+            <span style="--tick:0%">09:00</span><span style="--tick:20%">12:00</span><span style="--tick:40%">15:00</span>
+            <span style="--tick:60%">18:00</span><span style="--tick:80%">21:00</span><span style="--tick:100%">24:00</span>
+          </div>
+          <p class="small muted" id="shift-caption" aria-live="polite">Смена подрядчика 09:00–18:00 (не закрывает вечер).</p>
+        </div>
+      </div>
+      <dl class="reaction-grid" id="reaction" aria-live="polite">
+        <div class="widget rounded-2xl"><dt class="small muted">Медиана ответа</dt><dd class="compact-value orange">8 ч 40 мин</dd><dd class="small muted"></dd></div>
+        <div class="widget rounded-2xl"><dt class="small muted">Ответ за 15 мин</dt><dd class="compact-value">6%</dd><dd class="small muted"></dd></div>
+        <div class="widget rounded-2xl"><dt class="small muted">Ответ за 3 раб. часа</dt><dd class="compact-value">34%</dd><dd class="small muted"></dd></div>
+        <div class="widget rounded-2xl"><dt class="small muted">Первичный ответ бота</dt><dd class="compact-value">65%</dd><dd class="small muted">Живой менеджер подключается позже или не подключается.</dd></div>
+      </dl>
+      <div>
+        <button class="detail-button" type="button" aria-expanded="false" aria-controls="vendor-metrics" data-label="Операционные метрики подрядчика (из отчёта)">Операционные метрики подрядчика (из отчёта) ▾</button>
+        <div class="disclosure" id="vendor-metrics" aria-hidden="true"><div>
+          <dl class="disclosure-copy operation-grid">
+            <div class="widget"><dt class="small muted">Менеджеров в штате подрядчика</dt><dd class="compact-value">12</dd></div>
+            <div class="widget"><dt class="small muted">Менеджеров в смене</dt><dd class="compact-value">9,2</dd></div>
+            <div class="widget"><dt class="small muted">Попыток звонка в день</dt><dd class="compact-value">96</dd></div>
+            <div class="widget"><dt class="small muted">Сообщений в день</dt><dd class="compact-value">118</dd></div>
+            <div class="widget"><dt class="small muted">На телефоне, включая гудки</dt><dd class="compact-value">128 мин</dd></div>
+            <div class="widget"><dt class="small muted">Зафиксированной активности на менеджера в день</dt><dd class="compact-value">6,2 ч</dd></div>
+          </dl>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="card-surface rounded-3xl p-6 sm:p-8 section-card stack" aria-labelledby="funnel-title">
+      <div>
+        <p class="eyebrow">03 / Конверсия и ценность лида</p>
+        <h2 class="section-title text-xl sm:text-2xl font-bold text-white" id="funnel-title">Воронка на 100 обращений</h2>
+      </div>
+      <div class="segment" role="group" aria-label="Тип обращений в воронке">
+        <button type="button" data-funnel="warm" aria-pressed="true">Тёплые контакты</button>
+        <button type="button" data-funnel="hot" data-kind="hot" aria-pressed="false">Горячие заявки</button>
+      </div>
+      <article class="widget rounded-2xl branch" id="funnel-view" data-kind="warm" aria-live="polite">
+        <h3 id="funnel-kind">Тёплые контакты</h3>
+        <ol class="funnel-stages">
+          <li class="funnel-stage"><div class="funnel-track"><div class="funnel-fill" style="--stage:100%"><strong>100</strong></div></div><span class="funnel-label">Входящие</span></li>
+          <li class="funnel-stage"><div class="funnel-track"><div class="funnel-fill" style="--stage:64%"><strong>64</strong></div></div><span class="funnel-label">Начали диалог</span></li>
+          <li class="funnel-stage"><div class="funnel-track"><div class="funnel-fill" style="--stage:18%"><strong>18</strong></div></div><span class="funnel-label">Заказ / предоплата</span></li>
+          <li class="funnel-stage"><div class="funnel-track"><div class="funnel-fill" style="--stage:7%"><strong>7</strong></div></div><span class="funnel-label">Полная оплата за 14 дней</span></li>
+        </ol>
+        <p class="potential small muted"><strong id="funnel-potential">12,3 оплат/день</strong> <span id="funnel-potential-source">с 176 контактов · август</span></p>
+      </article>
+      <p class="summary small">При сопоставимом входе в диалог (64 против 82) горячие заявки приносят <strong>в 6,1 раза больше полных оплат</strong> (43% против 7%). Задержка ответа в 8 ч 40 мин напрямую сжигает выручку.</p>
+    </section>
+
+    <section class="card-surface rounded-3xl p-6 sm:p-8 section-card stack space-y-6" aria-labelledby="staff-title">
+      <div>
+        <p class="eyebrow">04 / Расчёт штата и симулятор загрузки</p>
+        <h2 class="section-title text-xl sm:text-2xl font-bold text-white" id="staff-title">Сколько людей нанять и как распределить смены</h2>
+      </div>
+      <div class="grid-three staff-base">
+        <article class="widget rounded-2xl">
+          <h3>Расчётная потребность в смену</h3>
+          <span class="kpi-value blue">7</span> <span class="small muted">чел./день</span>
+          <p class="small muted">48 ч ÷ 7 ч = 6,86 · округление вверх</p>
+        </article>
+        <article class="widget rounded-2xl">
+          <h3>Базовый штат (график 6/1)</h3>
+          <span class="kpi-value blue">8</span> <span class="small muted">чел.</span>
+          <p class="small muted">336 ч/нед ÷ 42 ч/нед. При 5/2 — 10 чел.</p>
+        </article>
+        <article class="widget rounded-2xl">
+          <h3>Штат с резервом (+25%)</h3>
+          <span class="kpi-value blue">10</span> <span class="small muted">чел.</span>
+          <p class="small muted">На отпуска, болезни и пики. При 5/2 — 12 чел.</p>
+        </article>
+      </div>
+      <div class="widget rounded-2xl slider-block">
+        <div class="slider-top">
+          <label for="headcount"><strong>Менеджеров в смене</strong></label>
+          <output id="manager-count" for="headcount">7</output>
+        </div>
+        <input type="range" id="headcount" min="4" max="14" value="7" step="1" aria-describedby="shift-assumptions">
+        <div class="range-labels small muted" aria-hidden="true"><span>4</span><span>14</span></div>
+        <p id="shift-assumptions" class="small muted">48 ч полезной работы в день · 7 полезных часов за смену · отдел работает 7 дней в неделю.</p>
+      </div>
+      <div class="grid-two grid-cols-1 md:grid-cols-2 gap-4">
+        <article class="widget rounded-2xl model">
+          <h3>Бенчмарк: Текущий аутсорс</h3>
+          <dl class="small">
+            <div><dt class="muted">В смене</dt><dd>9,2 чел. (12 чел. в штате)</dd></div>
+            <div><dt class="muted">Полезная активность</dt><dd>6,2 ч / чел., распределённые по дню</dd></div>
+            <div><dt class="muted">Вечернее окно 18:30–22:30</dt><dd class="orange">Провал (ответ 8 ч 40 мин)</dd></div>
+          </dl>
+        </article>
+        <article class="widget rounded-2xl model">
+          <h3>Модель: Свой отдел продаж</h3>
+          <div aria-live="polite">
+            <span class="pill status" id="staff-status" data-status="balance">БАЛАНС</span>
+            <p class="small muted status-note" id="staff-note">Оптимально для обычного дня; превосходит аутсорс за счёт вечернего сдвига.</p>
+            <dl class="small">
+              <div><dt class="muted">Полезная мощность смены</dt><dd id="staff-capacity">49 ч против 48 ч потребности</dd></div>
+              <div><dt class="muted">Нагрузка на 1 менеджера</dt><dd id="staff-load">6,9 ч/смену · утилизация 98%</dd></div>
+              <div><dt class="muted">Требуемый штат к найму</dt><dd id="staff-hire">9 чел. при 6/1 / 10 чел. при 5/2</dd></div>
+            </dl>
+          </div>
+          <button class="detail-button" type="button" aria-expanded="false" aria-controls="staff-detail">Детали ▾</button>
+          <div class="disclosure" id="staff-detail" aria-hidden="true"><div>
+            <p class="disclosure-copy small muted">Базовый штат рассчитан по 336 полезным часам в неделю. При 6/1 сотрудник даёт 42 ч в неделю, при 5/2 — 35 ч. Для резерва +25% умножаем расчётную численность до округления вверх.</p>
+            <p class="small muted">Симулятор округляет вверх результат N × 7 дней ÷ смены сотрудника в неделю. Для покрытия семи полных смен ежедневно при 6/1 нужны 9 человек, а оценка в 8 человек требует гибкого распределения часов.</p>
+          </div></div>
+        </article>
+      </div>
+      <div class="conclusion">
+        <p class="small"><strong>Поэтапный переход.</strong> Своя команда обрабатывает горячие заявки вечером, подрядчик помогает на пиках запусков.</p>
+        <button class="cta" type="button" data-recommend>Показать рекомендацию <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="card-surface rounded-3xl stack" id="recommendation" aria-labelledby="recommendation-title">
+    <div class="dialog-top">
+      <h2 class="section-title text-xl sm:text-2xl font-bold text-white" id="recommendation-title">Рекомендация коммерческому директору</h2>
+      <form method="dialog"><button class="close-icon" type="submit" aria-label="Закрыть рекомендацию" autofocus>✕</button></form>
+    </div>
+    <div class="dialog-copy small">
+      <p><strong>Решение.</strong> Переходить на собственный отдел продаж стоит поэтапно. Сохранить подрядчика на время перехода и использовать гибридную модель.</p>
+      <div>
+        <h3>Обоснование</h3>
+        <ol class="muted">
+          <li>Трафик за лето вырос на 91%.</li>
+          <li>64% лидов приходят с 18:30 до 22:30. Медиана ответа подрядчика — 8 ч 40 мин.</li>
+          <li>43% горячих заявок завершаются полной оплатой за 14 дней против 7% тёплых контактов.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Пошаговый план</h3>
+        <ol class="muted">
+          <li>Нанять <strong>8–10 своих менеджеров при 6/1</strong> или <strong>10–12 при 5/2</strong>. Ориентир — 7 в смену, график команды 14:00–23:00.</li>
+          <li>Перевести <strong>100% горячих заявок (18+/день)</strong> на свою команду с целевым SLA ответа до <strong>15 минут</strong>.</li>
+          <li>Временно сохранить аутсорс как буфер на <strong>двухдневные пики запусков (420–690 контактов/день)</strong> и для первичного разбора тёплого потока.</li>
+        </ol>
+      </div>
+      <p class="muted"><strong>Примечание по данным ТЗ.</strong> При 6/1 сотрудник работает 6 смен в неделю, расчёт даёт 8 человек в базе и 10 с резервом. При 5/2 — 10 и 12 соответственно. Симулятор отдельно показывает штат для покрытия полных смен.</p>
+    </div>
+    <form method="dialog"><button class="cta" type="submit">Понятно, закрыть</button></form>
+  </dialog>
+
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+      const write = (id, value) => { byId(id).textContent = value; };
+      const all = (selector) => [...document.querySelectorAll(selector)];
+      const decimal = (value) => Number(value).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+      function bindSegment(key, onSelect) {
+        const buttons = all('[data-' + key + ']');
+        buttons.forEach((button) => button.addEventListener('click', () => {
+          buttons.forEach((item) => item.setAttribute('aria-pressed', item === button));
+          onSelect(button.dataset[key]);
+        }));
+      }
+
+      all('.detail-button').forEach((button) => {
+        const panel = byId(button.getAttribute('aria-controls'));
+        button.addEventListener('click', () => {
+          const expanded = button.getAttribute('aria-expanded') === 'false';
+          button.setAttribute('aria-expanded', expanded);
+          panel.setAttribute('aria-hidden', !expanded);
+          panel.classList.toggle('open', expanded);
+          button.textContent = expanded ? 'Скрыть ▴' : (button.dataset.label || 'Детали') + ' ▾';
+        });
+      });
+
+      const months = [
+        { name: 'Июнь', warm: 92, hot: 9 },
+        { name: 'Июль', warm: 127, hot: 14 },
+        { name: 'Август', warm: 176, hot: 18 }
+      ];
+      const series = {
+        warm: {
+          name: 'Тёплые контакты', metric: 'Тёплых контактов в день в августе',
+          color: '#2E6BFF', labelColor: '#ffffff', peakOutline: '#B7CAFF', scale: 800, peak: 690,
+          peakUnit: 'контактов всего',
+          peakNote: '690 — максимум по всем контактам за день запуска. Отдельного пика по тёплым контактам в исходных данных нет.'
+        },
+        hot: {
+          name: 'Горячие заявки', metric: 'Горячих заявок в день в августе',
+          color: '#FF4F17', labelColor: '#0D0E12', peakOutline: '#FFC0AB', scale: 100, peak: 86,
+          peakUnit: 'горячих заявок',
+          peakNote: '86 горячих заявок в пиковый день двухдневного запуска.'
+        }
+      };
+      const august = months[months.length - 1];
+      const fallbackBars = all('.fallback-bar');
+      let selectedSeries = 'warm';
+      let chart;
+
+      function renderChart() {
+        const config = series[selectedSeries];
+        const values = [...months.map((month) => month[selectedSeries]), config.peak];
+        const label = config.name + ' / день';
+        const accessibleName = label + '. ' + months.map((month, index) => month.name + ': ' + values[index]).join(', ') +
+          '. Пик запуска. ' + config.peakNote;
+        write('chart-label', label);
+        byId('demand-chart').setAttribute('aria-label', accessibleName);
+        byId('chart-fallback').setAttribute('aria-label', accessibleName);
+        fallbackBars.forEach((bar, index) => {
+          bar.style.setProperty('--bar-height', values[index] / config.scale * 100 + '%');
+          bar.style.setProperty('--bar-color', config.color);
+          bar.style.setProperty('--bar-text', config.labelColor);
+          bar.style.setProperty('--peak-outline', config.peakOutline);
+          bar.firstElementChild.textContent = values[index];
+        });
+        if (chart) {
+          Object.assign(chart.data.datasets[0], {
+            label, data: values, backgroundColor: config.color, borderColor: config.peakOutline
+          });
+          chart.options.scales.y.max = config.scale;
+          chart.update(reducedMotion.matches ? 'none' : undefined);
+        }
+      }
+
+      function renderDemand() {
+        const config = series[selectedSeries];
+        const volume = august[selectedSeries];
+        const growth = Math.round((volume / months[0][selectedSeries] - 1) * 100);
+        write('demand-metric', config.metric);
+        write('demand-value', volume);
+        write('demand-growth', '+' + growth + '% к июню');
+        write('demand-peak-note', config.peakNote);
+        byId('demand-value').style.color = config.color;
+        renderChart();
+      }
+
+      const labelsInsideBars = {
+        id: 'labelsInsideBars',
+        afterDatasetsDraw(plot) {
+          const { ctx } = plot;
+          const values = plot.data.datasets[0].data;
+          ctx.save();
+          ctx.fillStyle = series[selectedSeries].labelColor;
+          ctx.font = '800 12px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          plot.getDatasetMeta(0).data.forEach((bar, index) => {
+            if (Math.abs(bar.base - bar.y) >= 14) {
+              ctx.fillText(String(values[index]), bar.x, (bar.y + bar.base) / 2);
+            }
+          });
+          ctx.restore();
+        }
+      };
+
+      function initChart() {
+        if (typeof Chart !== 'function') return;
+        const frame = byId('chart-frame');
+        frame.hidden = false;
+        try {
+          chart = new Chart(byId('demand-chart'), {
+            type: 'bar',
+            data: {
+              labels: [...months.map((month) => month.name), ['Пик', 'запуска']],
+              datasets: [{ data: [], borderRadius: 6, borderWidth: [0, 0, 0, 1], maxBarThickness: 64 }]
+            },
+            plugins: [labelsInsideBars],
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              animation: reducedMotion.matches ? false : { duration: 250 },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (item) => item.dataIndex === months.length ? item.raw + ' ' + series[selectedSeries].peakUnit + ' за день' : 'В день: ' + item.raw
+                  }
+                }
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { color: '#9CA3AF', autoSkip: false, maxRotation: 0 } },
+                y: { beginAtZero: true, grid: { color: '#262934' }, ticks: { color: '#9CA3AF', precision: 0 } }
+              }
+            }
+          });
+          renderChart();
+          byId('chart-fallback').hidden = true;
+        } catch (error) {
+          frame.hidden = true;
+          chart = undefined;
+          console.warn('График Chart.js недоступен.', error);
+        }
+      }
+
+      bindSegment('series', (kind) => { selectedSeries = kind; renderDemand(); });
+      renderDemand();
+      if (typeof Chart === 'function') initChart();
+      else byId('chart-source').addEventListener('load', initChart, { once: true });
+
+      const shiftModes = {
+        outsourced: {
+          caption: 'Смена подрядчика 09:00–18:00 (не закрывает вечер).',
+          metrics: [
+            ['Медиана ответа', '8 ч 40 мин'],
+            ['Ответ за 15 мин', '6%'],
+            ['Ответ за 3 раб. часа', '34%'],
+            ['Первичный ответ бота', '65%', 'Живой менеджер подключается позже или не подключается.']
+          ]
+        },
+        inhouse: {
+          caption: 'Смена штата 14:00–23:00 (100% накрытие пика 18:30–22:30).',
+          metrics: [
+            ['Целевой SLA ответа', '≤ 15 мин'],
+            ['Покрытие окна 18:30–22:30', '100%'],
+            ['Приоритет очереди', 'Горячие заявки', '18+/день в первую очередь'],
+            ['Режим работы', '7 дней', 'В неделю без выходных']
+          ]
+        }
+      };
+      bindSegment('shift', (mode) => {
+        const shift = shiftModes[mode];
+        byId('timeline').dataset.mode = mode;
+        write('shift-caption', shift.caption);
+        [...byId('reaction').children].forEach((tile, index) => {
+          const [label, value, note = ''] = shift.metrics[index];
+          tile.children[0].textContent = label;
+          tile.children[1].textContent = value;
+          tile.children[1].classList.toggle('blue', index === 0 && mode === 'inhouse');
+          tile.children[1].classList.toggle('orange', index === 0 && mode === 'outsourced');
+          tile.children[2].textContent = note;
+        });
+      });
+
+      const funnelStages = { warm: [100, 64, 18, 7], hot: [100, 82, 61, 43] };
+      const funnelBars = all('.funnel-fill');
+      bindSegment('funnel', (kind) => {
+        const stages = funnelStages[kind];
+        const volume = august[kind];
+        const potential = Math.round(volume * stages[stages.length - 1] / 10) / 10;
+        byId('funnel-view').dataset.kind = kind;
+        write('funnel-kind', series[kind].name);
+        funnelBars.forEach((bar, index) => {
+          bar.style.setProperty('--stage', stages[index] + '%');
+          bar.firstElementChild.textContent = stages[index];
+        });
+        write('funnel-potential', decimal(potential) + ' оплат/день');
+        write('funnel-potential-source', 'с ' + volume + (kind === 'hot' ? ' заявок' : ' контактов') + ' · август');
+      });
+
+      const slider = byId('headcount');
+      const statuses = {
+        deficit: ['ДЕФИЦИТ', 'Нагрузка выше 7 ч/смену — лиды снова будут ждать ответа.'],
+        balance: ['БАЛАНС', 'Оптимально для обычного дня; превосходит аутсорс за счёт вечернего сдвига.'],
+        reserve: ['РЕЗЕРВ', 'Запас прочности на отпуска, болезни и пиковые нагрузки.']
+      };
+      function updateStaff() {
+        const count = slider.valueAsNumber;
+        const workload = 48;
+        const capacity = count * 7;
+        const utilization = Math.round(workload / capacity * 100);
+        const status = count <= 6 ? 'deficit' : count <= 8 ? 'balance' : 'reserve';
+        const [label, note] = statuses[status];
+        write('manager-count', count);
+        byId('staff-status').dataset.status = status;
+        write('staff-status', label);
+        write('staff-note', note);
+        write('staff-capacity', capacity + ' ч против 48 ч потребности');
+        write('staff-load', decimal((workload / count).toFixed(1)) + ' ч/смену · утилизация ' + utilization + '%');
+        write('staff-hire', Math.ceil(count * 7 / 6) + ' чел. при 6/1 / ' + Math.ceil(count * 7 / 5) + ' чел. при 5/2');
+      }
+      slider.addEventListener('input', updateStaff);
+      updateStaff();
+
+      const dialog = byId('recommendation');
+      let opener;
+      all('[data-recommend]').forEach((button) => button.addEventListener('click', () => {
+        opener = button;
+        dialog.showModal();
+      }));
+      dialog.addEventListener('close', () => opener?.focus());
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+      });
+    })();
+  </script>
+</body>
+</html>
