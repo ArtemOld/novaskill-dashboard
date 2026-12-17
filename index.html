@@ -84,11 +84,12 @@
     .segment button[data-kind="hot"][aria-pressed="true"] { border-color: var(--orange); background: var(--orange-soft); }
     .chart-frame, .chart-fallback { height: 240px; position: relative; }
     .chart-fallback { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; padding-top: .75rem; }
-    .fallback-col { height: 100%; display: grid; grid-template-rows: 1fr auto; text-align: center; font-size: .75rem; color: var(--muted); }
-    .fallback-track { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); }
+    .fallback-col { height: 100%; display: grid; grid-template-rows: 1fr 2.25rem; text-align: center; font-size: .75rem; color: var(--muted); }
+    .fallback-track { position: relative; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); }
     .fallback-bar { display: grid; place-items: center; width: min(78%, 3.5rem); height: var(--bar-height); background: var(--bar-color); border-radius: .375rem .375rem 0 0; transition: height .25s ease-out, background .25s ease-out; }
     .fallback-bar span { color: var(--bar-text); font-weight: 800; font-variant-numeric: tabular-nums; }
-    .fallback-col:last-child .fallback-bar { outline: 1px solid var(--peak-outline); outline-offset: -1px; }
+    .fallback-peak { position: absolute; left: 50%; bottom: var(--peak-height); width: .625rem; height: .625rem; transform: translate(-50%, 50%); border-radius: 50%; background: var(--peak-color); transition: bottom .25s ease-out; }
+    .fallback-peak span { position: absolute; bottom: calc(100% + .125rem); left: 50%; transform: translateX(-50%); color: var(--peak-color); font-weight: 800; font-variant-numeric: tabular-nums; }
     .demand-kpis { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
     .demand-kpis .widget { padding: .75rem; }
     .demand-kpis .compact-value, .reaction-grid .compact-value { margin-block: .25rem; }
@@ -237,14 +238,14 @@
             <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Июнь</span></div>
             <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Июль</span></div>
             <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Август</span></div>
-            <div class="fallback-col"><div class="fallback-track"><div class="fallback-bar"><span></span></div></div><span>Пик запуска</span></div>
+            <div class="fallback-col"><div class="fallback-track"><div class="fallback-peak" id="fallback-peak"><span></span></div></div><span>Пик запуска</span></div>
           </div>
         </div>
         <div class="demand-kpis grid-cols-1 gap-3 lg:col-span-5" aria-live="polite">
           <article class="widget rounded-2xl">
-            <h3 class="small muted" id="demand-metric">Тёплых контактов в день в августе</h3>
-            <span class="compact-value blue" id="demand-value">176</span>
-            <p class="small muted" id="demand-growth">+91% к июню</p>
+            <h3 class="small muted" id="demand-metric">Рост тёплого потока за июнь–август</h3>
+            <span class="compact-value blue" id="demand-value">+91%</span>
+            <p class="small muted" id="demand-growth">92 → 176 контактов в день</p>
           </article>
           <article class="widget rounded-2xl">
             <h3 class="small muted">Пик живого запуска</h3>
@@ -453,14 +454,14 @@
       ];
       const series = {
         warm: {
-          name: 'Тёплые контакты', metric: 'Тёплых контактов в день в августе',
-          color: '#2E6BFF', labelColor: '#ffffff', peakOutline: '#B7CAFF', scale: 800, peak: 690,
+          name: 'Тёплые контакты', metric: 'Рост тёплого потока за июнь–август', unit: 'контактов',
+          color: '#2E6BFF', labelColor: '#ffffff', peakColor: '#B7CAFF', scale: 800, peak: 690,
           peakUnit: 'контактов всего',
           peakNote: '690 — максимум по всем контактам за день запуска. Отдельного пика по тёплым контактам в исходных данных нет.'
         },
         hot: {
-          name: 'Горячие заявки', metric: 'Горячих заявок в день в августе',
-          color: '#FF4F17', labelColor: '#0D0E12', peakOutline: '#FFC0AB', scale: 100, peak: 86,
+          name: 'Горячие заявки', metric: 'Рост горячего потока за июнь–август', unit: 'заявок',
+          color: '#FF4F17', labelColor: '#0D0E12', peakColor: '#FFC0AB', scale: 100, peak: 86,
           peakUnit: 'горячих заявок',
           peakNote: '86 горячих заявок в пиковый день двухдневного запуска.'
         }
@@ -472,7 +473,7 @@
 
       function renderChart() {
         const config = series[selectedSeries];
-        const values = [...months.map((month) => month[selectedSeries]), config.peak];
+        const values = months.map((month) => month[selectedSeries]);
         const label = config.name + ' / день';
         const accessibleName = label + '. ' + months.map((month, index) => month.name + ': ' + values[index]).join(', ') +
           '. Пик запуска. ' + config.peakNote;
@@ -483,13 +484,17 @@
           bar.style.setProperty('--bar-height', values[index] / config.scale * 100 + '%');
           bar.style.setProperty('--bar-color', config.color);
           bar.style.setProperty('--bar-text', config.labelColor);
-          bar.style.setProperty('--peak-outline', config.peakOutline);
           bar.firstElementChild.textContent = values[index];
         });
+        const fallbackPeak = byId('fallback-peak');
+        fallbackPeak.style.setProperty('--peak-height', config.peak / config.scale * 100 + '%');
+        fallbackPeak.style.setProperty('--peak-color', config.peakColor);
+        fallbackPeak.firstElementChild.textContent = config.peak;
         if (chart) {
-          Object.assign(chart.data.datasets[0], {
-            label, data: values, backgroundColor: config.color, borderColor: config.peakOutline
-          });
+          const [monthlyBars, peakPoint] = chart.data.datasets;
+          Object.assign(monthlyBars, { label, data: [...values, null], backgroundColor: config.color });
+          peakPoint.data = [...values.map(() => null), config.peak];
+          peakPoint.pointBackgroundColor = config.peakColor;
           chart.options.scales.y.max = config.scale;
           chart.update(reducedMotion.matches ? 'none' : undefined);
         }
@@ -498,30 +503,37 @@
       function renderDemand() {
         const config = series[selectedSeries];
         const volume = august[selectedSeries];
-        const growth = Math.round((volume / months[0][selectedSeries] - 1) * 100);
+        const baseline = months[0][selectedSeries];
+        const growth = Math.round((volume / baseline - 1) * 100);
         write('demand-metric', config.metric);
-        write('demand-value', volume);
-        write('demand-growth', '+' + growth + '% к июню');
+        write('demand-value', '+' + growth + '%');
+        write('demand-growth', baseline + ' → ' + volume + ' ' + config.unit + ' в день');
         write('demand-peak-note', config.peakNote);
         byId('demand-value').style.color = config.color;
         renderChart();
       }
 
-      const labelsInsideBars = {
-        id: 'labelsInsideBars',
+      const demandValueLabels = {
+        id: 'demandValueLabels',
         afterDatasetsDraw(plot) {
           const { ctx } = plot;
           const values = plot.data.datasets[0].data;
+          const config = series[selectedSeries];
           ctx.save();
-          ctx.fillStyle = series[selectedSeries].labelColor;
+          ctx.fillStyle = config.labelColor;
           ctx.font = '800 12px Inter, system-ui, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           plot.getDatasetMeta(0).data.forEach((bar, index) => {
-            if (Math.abs(bar.base - bar.y) >= 14) {
+            if (values[index] !== null && Math.abs(bar.base - bar.y) >= 14) {
               ctx.fillText(String(values[index]), bar.x, (bar.y + bar.base) / 2);
             }
           });
+          const peak = plot.getDatasetMeta(1).data[months.length];
+          if (peak && !peak.skip) {
+            ctx.fillStyle = config.peakColor;
+            ctx.fillText(String(config.peak), peak.x, peak.y - 14);
+          }
           ctx.restore();
         }
       };
@@ -535,9 +547,12 @@
             type: 'bar',
             data: {
               labels: [...months.map((month) => month.name), ['Пик', 'запуска']],
-              datasets: [{ data: [], borderRadius: 6, borderWidth: [0, 0, 0, 1], maxBarThickness: 64 }]
+              datasets: [
+                { data: [], borderRadius: 6, maxBarThickness: 64 },
+                { type: 'line', label: 'Пик запуска', data: [], showLine: false, pointRadius: 5, pointHoverRadius: 7, pointBorderWidth: 0 }
+              ]
             },
-            plugins: [labelsInsideBars],
+            plugins: [demandValueLabels],
             options: {
               responsive: true, maintainAspectRatio: false,
               animation: reducedMotion.matches ? false : { duration: 250 },
